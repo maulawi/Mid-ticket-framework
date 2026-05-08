@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mid-Ticket Framework — Shadow Operator</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #060606;
+  --dark:   #0E0E0E;
+  --surf:   #141414;
+  --surf2:  #1c1c1a;
+  --gold:   #B8972E;
+  --gold-l: #D4AF5A;
+  --gold-d: rgba(184,151,46,0.12);
+  --gold-b: rgba(184,151,46,0.32);
+  --white:  #F5F0E8;
+  --muted:  #7A7060;
+  --muted2: #3d3830;
+  --cin: 'Cinzel', serif;
+  --cor: 'Cormorant Garamond', serif;
+  --int: 'Inter', sans-serif;
+  --green:  #4d8c5a;
+  --green-b: rgba(77,140,90,0.2);
+  --red:    #8c4d4d;
+  --amber:  #b87c2e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #030303;
+  font-family: var(--int);
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── PROGRESS ── */
+.progress-bar { position:fixed; top:0; left:0; right:0; z-index:100; height:2px; background:var(--surf); }
+.progress-fill { height:100%; background:linear-gradient(to right, var(--gold), var(--gold-l)); transition:width .35s ease; }
+
+/* ── DECK ── */
+.deck { width:100%; max-width:860px; padding:20px 20px 90px; }
+
+/* ── SLIDE ── */
+.slide {
+  display:none; flex-direction:column;
+  background:var(--bg); border:1px solid var(--gold-b);
+  position:relative; overflow:hidden; min-height:480px;
+  animation: fadeUp .28s ease;
+}
+.slide.active { display:flex; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.slide::before, .slide::after {
+  content:''; position:absolute; top:16px; bottom:16px; width:1px;
+  background:linear-gradient(to bottom, transparent, var(--gold) 25%, var(--gold) 75%, transparent);
+  z-index:2;
+}
+.slide::before { left:22px; }
+.slide::after  { right:22px; }
+
+.h-rule     { height:1px; width:calc(100% - 88px); margin:0 auto; background:linear-gradient(to right,transparent,var(--gold),transparent); flex-shrink:0; }
+.h-rule-dim { height:1px; width:calc(100% - 88px); margin:0 auto; background:linear-gradient(to right,transparent,var(--gold-b),transparent); flex-shrink:0; margin-top:auto; }
+
+.si { flex:1; padding:26px 52px 22px; display:flex; flex-direction:column; position:relative; z-index:1; }
+
+.slide-footer { display:flex; justify-content:space-between; align-items:center; padding:0 44px 18px; z-index:3; position:relative; }
+.sf-brand { font-family:var(--cin); font-size:9px; letter-spacing:.3em; color:var(--gold); text-transform:uppercase; }
+.sf-num   { font-family:var(--cin); font-size:9px; letter-spacing:.15em; color:var(--muted); }
+
+/* ── TYPE ── */
+.eyebrow { font-family:var(--cin); font-size:9px; font-weight:400; letter-spacing:.3em; text-transform:uppercase; color:var(--gold); margin-bottom:12px; }
+.h1 { font-family:var(--cin); font-size:clamp(24px,4.5vw,42px); font-weight:700; color:var(--white); letter-spacing:.06em; text-transform:uppercase; line-height:1.1; margin-bottom:6px; }
+.h1 em { color:var(--gold); font-style:normal; display:block; }
+.h2 { font-family:var(--cin); font-size:clamp(16px,3vw,26px); font-weight:600; color:var(--gold); letter-spacing:.1em; text-transform:uppercase; line-height:1.15; margin-bottom:6px; }
+.body { font-family:var(--cor); font-size:clamp(14px,1.8vw,17px); color:var(--muted); line-height:1.8; font-weight:300; }
+.body strong { color:var(--white); font-weight:400; }
+.body em { color:var(--gold-l); font-style:italic; }
+
+.gr { display:flex; align-items:center; gap:10px; margin:10px 0 18px; }
+.gr-line { flex:1; height:1px; background:var(--gold); }
+.gr-d { width:7px; height:7px; background:var(--gold); transform:rotate(45deg); flex-shrink:0; }
+
+/* ── COVER ── */
+.cover-bg-text {
+  position:absolute; font-family:var(--cin); font-size:clamp(80px,18vw,160px); font-weight:700;
+  color:var(--surf2); letter-spacing:-.02em;
+  top:50%; left:50%; transform:translate(-50%,-55%);
+  user-select:none; pointer-events:none; z-index:0; white-space:nowrap;
+}
+.cover-center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:36px 52px; position:relative; z-index:1; }
+
+/* ── STAGE BADGE ── */
+.stage-badge { display:inline-flex; align-items:center; gap:10px; margin-bottom:14px; }
+.sb-num   { font-family:var(--cin); font-size:11px; font-weight:600; color:var(--bg); background:var(--gold); padding:3px 10px; letter-spacing:.1em; }
+.sb-label { font-family:var(--cin); font-size:9px; letter-spacing:.25em; text-transform:uppercase; color:var(--gold); }
+
+/* ── BULLET LIST ── */
+.blist { display:flex; flex-direction:column; gap:2px; }
+.bitem { display:grid; grid-template-columns:20px 1fr; gap:10px; padding:9px 14px; background:var(--surf); border:1px solid rgba(255,255,255,0.04); }
+.bitem:first-child { border-top:1px solid var(--gold-b); }
+.bdot  { color:var(--gold); font-size:9px; padding-top:4px; }
+.btext { font-family:var(--cor); font-size:clamp(13px,1.6vw,15px); color:var(--white); line-height:1.65; }
+.btext small { color:var(--muted); font-size:12px; display:block; margin-top:2px; font-family:var(--int); }
+
+/* ── OFFER CARD ── */
+.offer-card { background:var(--surf); border:1px solid var(--gold-b); padding:20px; margin-top:4px; }
+.oc-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.oc-col {}
+.oc-label { font-family:var(--cin); font-size:8px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+.oc-item  { font-family:var(--int); font-size:11px; color:var(--white); padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+.oc-item:last-child { border-bottom:none; }
+.oc-promise { font-family:var(--cor); font-size:13px; color:var(--gold-l); font-style:italic; margin-top:10px; line-height:1.6; }
+
+/* ── CONVERSION AB ── */
+.ab-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+.ab-card { padding:16px; border:1px solid var(--gold-b); }
+.ab-card.a { background:var(--surf); }
+.ab-card.b { background:rgba(184,151,46,0.07); border-color:var(--gold); }
+.ab-tag   { font-family:var(--cin); font-size:8px; letter-spacing:.2em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+.ab-name  { font-family:var(--cin); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--white); margin-bottom:4px; }
+.ab-range { font-family:var(--cor); font-size:13px; color:var(--gold-l); font-style:italic; margin-bottom:10px; }
+.ab-item  { font-family:var(--int); font-size:11px; color:var(--muted); padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.04); }
+.ab-item:last-child { border-bottom:none; }
+.decision-rule { background:rgba(184,151,46,0.06); border:1px solid var(--gold-b); border-top:2px solid var(--gold); padding:12px 16px; margin-top:12px; }
+.dr-label { font-family:var(--cin); font-size:8px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+.dr-text  { font-family:var(--cor); font-size:13px; color:var(--white); line-height:1.65; }
+
+/* ── DELIVERY STRUCTURE ── */
+.delivery-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+.dg-card { background:var(--surf); border:1px solid rgba(255,255,255,0.05); padding:14px; }
+.dg-label { font-family:var(--cin); font-size:8px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); margin-bottom:8px; }
+.dg-item  { font-family:var(--int); font-size:11px; color:var(--white); padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.04); line-height:1.45; }
+.dg-item:last-child { border-bottom:none; }
+.price-rule { display:flex; align-items:center; gap:10px; margin-top:14px; padding:12px 16px; background:rgba(184,151,46,0.06); border:1px solid var(--gold-b); }
+.pr-icon  { color:var(--gold); font-size:14px; flex-shrink:0; }
+.pr-text  { font-family:var(--cor); font-size:13px; color:var(--white); line-height:1.6; }
+.pr-text span { color:var(--gold-l); font-style:italic; }
+
+/* ── ACQUISITION FLOW ── */
+.acq-flow { display:grid; grid-template-columns:repeat(5,1fr); gap:0; margin-top:4px; margin-bottom:16px; }
+.acq-step { background:var(--surf); border:1px solid var(--gold-b); padding:12px 8px; text-align:center; position:relative; }
+.acq-step.active { background:rgba(184,151,46,0.1); border-color:var(--gold); }
+.acq-step:not(:last-child)::after { content:'→'; position:absolute; right:-10px; top:50%; transform:translateY(-50%); color:var(--gold); font-size:12px; z-index:2; }
+.as-num   { font-family:var(--cin); font-size:8px; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); margin-bottom:4px; }
+.as-name  { font-family:var(--cin); font-size:9px; letter-spacing:.06em; text-transform:uppercase; color:var(--white); }
+
+/* ── KPI ROW ── */
+.kpi-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+.kpi-card { background:var(--surf); border:1px solid var(--gold-b); padding:14px 12px; text-align:center; }
+.kpi-val  { font-family:var(--cin); font-size:clamp(16px,2.5vw,22px); color:var(--gold); font-weight:600; margin-bottom:4px; }
+.kpi-lbl  { font-family:var(--int); font-size:9px; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; line-height:1.4; }
+
+/* ── RETENTION ── */
+.ret-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; margin-bottom:16px; }
+.ret-card { background:var(--surf); border:1px solid rgba(255,255,255,0.05); padding:16px; }
+.ret-card.hl { border-color:var(--gold); background:rgba(184,151,46,0.07); }
+.rc-label { font-family:var(--cin); font-size:8px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+.rc-title { font-family:var(--cin); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--white); margin-bottom:6px; }
+.rc-body  { font-family:var(--cor); font-size:13px; color:var(--muted); line-height:1.65; }
+.rc-pitch { font-family:var(--cor); font-size:14px; color:var(--gold-l); font-style:italic; margin-top:8px; line-height:1.5; }
+
+/* ── MISSING ELEMENTS ── */
+.missing-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.mg-card { background:var(--surf); border:1px solid rgba(255,255,255,0.05); border-left:2px solid var(--gold); padding:14px; }
+.mg-title { font-family:var(--cin); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--white); margin-bottom:5px; }
+.mg-body  { font-family:var(--cor); font-size:13px; color:var(--muted); line-height:1.6; }
+
+/* ── SYSTEM OVERVIEW ── */
+.sys-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--gold-b); margin-top:4px; }
+.sg-cell { background:var(--bg); padding:16px 12px; text-align:center; }
+.sg-num  { font-family:var(--cin); font-size:22px; color:var(--gold); font-weight:600; margin-bottom:4px; }
+.sg-name { font-family:var(--cin); font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--white); margin-bottom:6px; }
+.sg-desc { font-family:var(--cor); font-size:11px; color:var(--muted); line-height:1.55; }
+
+/* ── NAV ── */
+.nav { position:fixed; bottom:0; left:0; right:0; z-index:50; background:var(--dark); border-top:1px solid var(--gold-b); display:flex; align-items:center; justify-content:center; gap:10px; padding:10px 20px; }
+.nav-btn { background:transparent; border:1px solid var(--gold-b); color:var(--white); font-family:var(--cin); font-size:9px; letter-spacing:.2em; text-transform:uppercase; padding:9px 22px; cursor:pointer; transition:all .15s; flex-shrink:0; }
+.nav-btn:hover { border-color:var(--gold); color:var(--gold); }
+.nav-btn:disabled { opacity:.2; pointer-events:none; }
+.nav-dots { display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:center; }
+.nav-dot { width:5px; height:5px; border-radius:50%; border:1px solid var(--gold-b); cursor:pointer; transition:all .15s; background:transparent; flex-shrink:0; }
+.nav-dot.active { background:var(--gold); border-color:var(--gold); transform:scale(1.3); }
+.nav-lbl { font-family:var(--cin); font-size:8px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); min-width:72px; text-align:center; flex-shrink:0; }
+
+/* ── MOBILE ── */
+@media(max-width:580px){
+  .si { padding:18px 36px 16px; }
+  .slide::before { left:14px; }
+  .slide::after  { right:14px; }
+  .h-rule, .h-rule-dim { width:calc(100% - 52px); }
+  .slide-footer { padding:0 28px 14px; }
+  .ab-grid { grid-template-columns:1fr; }
+  .delivery-grid { grid-template-columns:1fr; }
+  .ret-grid { grid-template-columns:1fr; }
+  .missing-grid { grid-template-columns:1fr; }
+  .kpi-row { grid-template-columns:1fr 1fr; }
+  .acq-flow { grid-template-columns:1fr 1fr; gap:8px; }
+  .acq-step::after { display:none; }
+  .sys-grid { grid-template-columns:1fr 1fr; }
+  .oc-row { grid-template-columns:1fr; }
+  .cover-center { padding:24px 36px; }
+  .nav { gap:6px; padding:8px 12px; }
+  .nav-btn { padding:8px 14px; font-size:8px; }
+  .nav-lbl { display:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+<div class="deck">
+
+<!-- ═══ SLIDE 1 — COVER ═══ -->
+<div class="slide active" data-label="Cover">
+  <div class="h-rule"></div>
+  <div class="cover-center">
+    <div class="cover-bg-text" aria-hidden="true">MT</div>
+    <div class="eyebrow" style="position:relative;z-index:1">Shadow Operator · Framework Series</div>
+    <div class="h1" style="text-align:center;position:relative;z-index:1">
+      Mid-Ticket
+      <em>Framework</em>
+    </div>
+    <div class="gr" style="justify-content:center;max-width:200px;margin:12px auto 16px;position:relative;z-index:1">
+      <div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div>
+    </div>
+    <p class="body" style="text-align:center;max-width:440px;position:relative;z-index:1;font-size:clamp(13px,1.8vw,16px)">A structured transformation offer — from where your audience is now, to where they want to be. Built to convert, deliver results, and ascend buyers to high-ticket.</p>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">01 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 2 — WHAT MID-TICKET IS FOR ═══ -->
+<div class="slide" data-label="Role">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">00</span><span class="sb-label">Foundation</span></div>
+    <div class="h2">What Mid-Ticket Is For</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:20px">Mid-ticket is where <strong>real transformation happens</strong>. Unlike low-ticket which delivers a quick win, mid-ticket takes the buyer through a structured journey — step by step — to a meaningful outcome.</p>
+    <div class="blist">
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Guided transformation</strong><small>Not just information — a structured process with accountability, support, and a clear end point.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Proof engine for high-ticket</strong><small>Mid-ticket buyers who get results become your easiest high-ticket conversions. This is where case studies are made.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Requires active low-ticket first</strong><small>The warmest buyers for mid-ticket come from your low-ticket nurture sequence. LT must be running before MT scales.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Price range: $297 – $1,500</strong><small>Priced by the weight of delivery and the value of the outcome. Two calls per week = minimum $697.</small></div></div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">02 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 3 — OFFER DESIGN ═══ -->
+<div class="slide" data-label="Offer Design">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">01</span><span class="sb-label">Offer Design</span></div>
+    <div class="h2">Designing the Offer</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:16px">The offer takes a buyer from their <strong>current situation</strong> to their <strong>dreamed outcome</strong> — with a clear timeline, structured curriculum, and enough support to get them there.</p>
+
+    <div class="offer-card">
+      <div class="oc-row">
+        <div class="oc-col">
+          <div class="oc-label">Structure</div>
+          <div class="oc-item">Duration: 4–8 weeks</div>
+          <div class="oc-item">Weekly live teaching call</div>
+          <div class="oc-item">Weekly Q&A / implementation call</div>
+          <div class="oc-item">Clear step-by-step curriculum</div>
+          <div class="oc-item">Community access</div>
+          <div class="oc-item">Light support (not 1:1)</div>
+        </div>
+        <div class="oc-col">
+          <div class="oc-label">Enhancements</div>
+          <div class="oc-item">Bonuses + give-aways</div>
+          <div class="oc-item">Templates + SOPs</div>
+          <div class="oc-item">Call recordings archive</div>
+          <div class="oc-item">Office hours (limited)</div>
+          <div class="oc-item">Completion certificate</div>
+          <div class="oc-item">Early-bird pricing (launch only)</div>
+        </div>
+      </div>
+      <div class="oc-promise">"From [current problem] to [dreamed outcome] in 30–60 days — with a system, a community, and expert guidance."</div>
+    </div>
+
+    <div class="kpi-row" style="margin-top:14px">
+      <div class="kpi-card"><div class="kpi-val">&gt;70%</div><div class="kpi-lbl">Completion rate target</div></div>
+      <div class="kpi-card"><div class="kpi-val">&gt;60%</div><div class="kpi-lbl">Call attendance target</div></div>
+      <div class="kpi-card"><div class="kpi-val">30–60d</div><div class="kpi-lbl">Program duration</div></div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">03 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 4 — ACQUISITION ═══ -->
+<div class="slide" data-label="Acquisition">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">02</span><span class="sb-label">Acquisition System</span></div>
+    <div class="h2">How They Find You</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:16px">Mid-ticket has <strong>five traffic paths</strong> — the warmest and fastest being your existing low-ticket buyers. Cold traffic requires more time and a longer story sequence.</p>
+
+    <div class="acq-flow">
+      <div class="acq-step"><div class="as-num">01</div><div class="as-name">Content &amp; Stories</div></div>
+      <div class="acq-step"><div class="as-num">02</div><div class="as-name">Lead Magnet Funnel</div></div>
+      <div class="acq-step active"><div class="as-num">03</div><div class="as-name">Warm Audience (LT)</div></div>
+      <div class="acq-step"><div class="as-num">04</div><div class="as-name">Story Sequence</div></div>
+      <div class="acq-step"><div class="as-num">05</div><div class="as-name">Open Cart</div></div>
+    </div>
+
+    <div class="blist">
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Content/Stories (IG, TikTok, YouTube)</strong><small>Organic reach. Authority-building content that positions the creator as the guide.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Lead magnet / community → funnel</strong><small>Captures cold traffic into nurture. Warm them before pitching.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Warm audience from low-ticket nurture</strong><small>Fastest path to mid-ticket buyers. These people already paid and trust the creator.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Story sequence: warm up → value delivery → open cart</strong><small>5–7 day pre-launch sequence that primes the audience before the offer goes live.</small></div></div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">04 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 5 — CONVERSION SYSTEM ═══ -->
+<div class="slide" data-label="Conversion">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">03</span><span class="sb-label">Conversion System</span></div>
+    <div class="h2">Turning Leads Into Buyers</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:16px">Two conversion models. The choice depends on <strong>price point</strong>, not preference. Pick one and commit — running both at once dilutes both.</p>
+
+    <div class="ab-grid">
+      <div class="ab-card a">
+        <div class="ab-tag">Model A</div>
+        <div class="ab-name">Direct Checkout</div>
+        <div class="ab-range">Use when: offer is under $500</div>
+        <div class="ab-item">Sales page with VSL</div>
+        <div class="ab-item">Low-friction checkout</div>
+        <div class="ab-item">No sales call needed</div>
+        <div class="ab-item">Works on impulse + trust</div>
+      </div>
+      <div class="ab-card b">
+        <div class="ab-tag">Model B · Recommended $500+</div>
+        <div class="ab-name">DM Close / Light Call</div>
+        <div class="ab-range">Use when: offer is $500–$1,500</div>
+        <div class="ab-item">Short DM qualification</div>
+        <div class="ab-item">Close in chat or 15-min call</div>
+        <div class="ab-item">Filters low-intent buyers</div>
+        <div class="ab-item">Higher commitment = less refunds</div>
+      </div>
+    </div>
+
+    <div class="decision-rule">
+      <div class="dr-label">Decision Rule</div>
+      <div class="dr-text">Under $500 → Model A (direct checkout). $500–$1,500 → Model B (DM/light call). Never mix both in the same launch — pick one path and optimise it.</div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="kpi-val">1–5%</div><div class="kpi-lbl">Page conversion (Model A)</div></div>
+      <div class="kpi-card"><div class="kpi-val">10–30%</div><div class="kpi-lbl">DM close rate (Model B)</div></div>
+      <div class="kpi-card"><div class="kpi-val">&lt;5%</div><div class="kpi-lbl">Refund rate target</div></div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">05 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 6 — DELIVERY SYSTEM ═══ -->
+<div class="slide" data-label="Delivery">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">04</span><span class="sb-label">Delivery System</span></div>
+    <div class="h2">How the Program Runs</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:16px">Delivery must be <strong>structured enough to produce results</strong> but lean enough to run without burning out the creator. Every element serves the completion rate.</p>
+
+    <div class="delivery-grid">
+      <div class="dg-card">
+        <div class="dg-label">Weekly Calls</div>
+        <div class="dg-item">1 × Teaching call (new module)</div>
+        <div class="dg-item">1 × Q&amp;A / implementation call</div>
+        <div class="dg-item">All calls recorded + archived</div>
+      </div>
+      <div class="dg-card">
+        <div class="dg-label">Support Layer</div>
+        <div class="dg-item">Community chat (not 1:1 DM)</div>
+        <div class="dg-item">Office hours (limited slots)</div>
+        <div class="dg-item">No custom guidance</div>
+      </div>
+      <div class="dg-card">
+        <div class="dg-label">Assets</div>
+        <div class="dg-item">Templates per module</div>
+        <div class="dg-item">SOPs and frameworks</div>
+        <div class="dg-item">Workbooks / action sheets</div>
+      </div>
+      <div class="dg-card">
+        <div class="dg-label">KPIs</div>
+        <div class="dg-item">Show-up rate on calls</div>
+        <div class="dg-item">Engagement (messages/day)</div>
+        <div class="dg-item">% of people implementing</div>
+      </div>
+    </div>
+
+    <div class="price-rule">
+      <div class="pr-icon">◆</div>
+      <div class="pr-text">Two calls per week × 4–8 weeks = 8–16 calls. Price accordingly: <span>minimum $497 for one call/week · minimum $697 for two calls/week</span>. Delivery weight must match price.</div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">06 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 7 — ONBOARDING + RE-ENGAGEMENT ═══ -->
+<div class="slide" data-label="Onboarding">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">04B</span><span class="sb-label">Delivery — Critical Additions</span></div>
+    <div class="h2">Protect the Completion Rate</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:16px">Most refunds happen in the <strong>first 72 hours</strong>. Most dropouts happen at <strong>week 3</strong>. Both are preventable with the right systems in place before the program starts.</p>
+
+    <div class="blist">
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Onboarding sequence (first 24 hours)</strong><small>Automated email + welcome message the moment they pay. Access details, what to expect, first action to take. Sets the tone and reduces buyer's remorse.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Re-engagement protocol (week 3 check-in)</strong><small>Scripted DM to anyone who's gone quiet. "Hey — noticed you missed the last call. What's getting in the way?" This alone saves 10–20% of completions.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Launch cadence decision — cohort vs open cart</strong><small>Cohort (limited window) = urgency + higher close rate + better community energy. Open cart (always available) = passive income but lower commitment. Choose one per offer.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Referral mechanism</strong><small>Buyers who finish and get results are your best sales channel. A simple "refer a friend" bonus or affiliate deal compounds acquisition without extra spend.</small></div></div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">07 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 8 — RETENTION SYSTEM ═══ -->
+<div class="slide" data-label="Retention">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">05</span><span class="sb-label">Retention System</span></div>
+    <div class="h2">Turn Buyers Into Long-Term Clients</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:16px">Your job after the program ends: identify the buyers who took action, deliver a <strong>natural upgrade offer</strong>, and move them into a long-term relationship — not a one-off transaction.</p>
+
+    <div class="ret-grid">
+      <div class="ret-card">
+        <div class="rc-label">Path 01</div>
+        <div class="rc-title">Mid → High Ticket</div>
+        <div class="rc-body">Identify top performers — the buyers who showed up, implemented, and got results. These are your easiest high-ticket conversions.</div>
+        <div class="rc-pitch">"You're doing well — want deeper, personalised support to go further?"</div>
+      </div>
+      <div class="ret-card hl">
+        <div class="rc-label">Path 02</div>
+        <div class="rc-title">Mid → Private Community</div>
+        <div class="rc-body">Graduates who aren't ready for high-ticket can move into a private alumni community — ongoing accountability, advanced content, peer network.</div>
+        <div class="rc-pitch">"Stay in the ecosystem. Keep the momentum going."</div>
+      </div>
+    </div>
+
+    <div class="blist">
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Mechanism: identify top performers</strong><small>Track call attendance, community engagement, and implementation. The top 10–20% are your upgrade candidates.</small></div></div>
+      <div class="bitem"><span class="bdot">◆</span><div class="btext"><strong>Soft pitch — earned, not pushed</strong><small>The upgrade is offered because they've proven they take action. It's a reward, not a sales move.</small></div></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="kpi-val">10–30%</div><div class="kpi-lbl">Ascension rate to high ticket</div></div>
+      <div class="kpi-card"><div class="kpi-val">LTV</div><div class="kpi-lbl">Lifetime value per client</div></div>
+      <div class="kpi-card"><div class="kpi-val">Retention</div><div class="kpi-lbl">% staying in ecosystem</div></div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">08 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 9 — PRICING RULE ═══ -->
+<div class="slide" data-label="Pricing">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="stage-badge"><span class="sb-num">06</span><span class="sb-label">The Pricing Rule</span></div>
+    <div class="h2">Price Matches Delivery</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+    <p class="body" style="margin-bottom:20px">The most common mid-ticket mistake: <strong>under-pricing a heavy delivery model</strong>. If the creator is doing two calls per week for 6 weeks, that's 12 calls. The price must reflect that — or the creator burns out and delivery quality drops.</p>
+
+    <div class="blist">
+      <div class="bitem">
+        <span class="bdot">◆</span>
+        <div class="btext">
+          <strong>One call/week · 4–6 weeks · light community</strong>
+          <small style="color:var(--gold-l)">Minimum price: $297 – $497</small>
+        </div>
+      </div>
+      <div class="bitem">
+        <span class="bdot">◆</span>
+        <div class="btext">
+          <strong>Two calls/week · 4–8 weeks · active community + support</strong>
+          <small style="color:var(--gold-l)">Minimum price: $697 – $997</small>
+        </div>
+      </div>
+      <div class="bitem">
+        <span class="bdot">◆</span>
+        <div class="btext">
+          <strong>Two calls/week · 8+ weeks · full support + assets + office hours</strong>
+          <small style="color:var(--gold-l)">Minimum price: $997 – $1,500</small>
+        </div>
+      </div>
+      <div class="bitem">
+        <span class="bdot">◆</span>
+        <div class="btext">
+          <strong>The rule: if delivery is heavy, price to protect</strong>
+          <small>A creator who burns out cannot deliver. A burned-out creator kills completion rates, kills testimonials, and kills the ascension path to high-ticket.</small>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;padding:14px 16px;background:rgba(184,151,46,0.06);border:1px solid var(--gold-b);border-left:2px solid var(--gold)">
+      <div style="font-family:var(--cor);font-size:14px;color:var(--white);line-height:1.7;font-style:italic">"Raise the price before you cut the delivery. A smaller, more committed cohort at a higher price outperforms a large, disengaged cohort at a low price — every time."</div>
+    </div>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">09 / 10</span></div>
+</div>
+
+<!-- ═══ SLIDE 10 — FULL SYSTEM ═══ -->
+<div class="slide" data-label="System">
+  <div class="h-rule"></div>
+  <div class="si">
+    <div class="eyebrow">The Complete Picture</div>
+    <div class="h2">Five Stages. One System.</div>
+    <div class="gr"><div class="gr-line"></div><div class="gr-d"></div><div class="gr-line"></div></div>
+
+    <div class="sys-grid">
+      <div class="sg-cell">
+        <div class="sg-num">01</div>
+        <div class="sg-name">Offer Design</div>
+        <div class="sg-desc">4–8 week transformation. Curriculum. Calls. Community. Price matches delivery.</div>
+      </div>
+      <div class="sg-cell">
+        <div class="sg-num">02</div>
+        <div class="sg-name">Acquisition</div>
+        <div class="sg-desc">Five paths. Warmest = low-ticket buyers. Story sequence primes the cart.</div>
+      </div>
+      <div class="sg-cell">
+        <div class="sg-num">03</div>
+        <div class="sg-name">Conversion</div>
+        <div class="sg-desc">Model A (under $500) or Model B ($500+). One model per launch.</div>
+      </div>
+      <div class="sg-cell">
+        <div class="sg-num">04</div>
+        <div class="sg-name">Delivery</div>
+        <div class="sg-desc">Structured calls. Lean support. Onboarding + re-engagement built in.</div>
+      </div>
+      <div class="sg-cell">
+        <div class="sg-num">05</div>
+        <div class="sg-name">Retention</div>
+        <div class="sg-desc">Top performers → high ticket. Everyone else → community. 10–30% ascension.</div>
+      </div>
+    </div>
+
+    <p class="body" style="text-align:center;margin-top:20px;font-style:italic;font-size:clamp(13px,1.6vw,16px)">
+      "Mid-ticket is not the destination.<br>It's the proof that earns the high-ticket client."
+    </p>
+  </div>
+  <div class="h-rule-dim"></div>
+  <div class="slide-footer"><span class="sf-brand">Shadow Operator</span><span class="sf-num">10 / 10</span></div>
+</div>
+
+</div><!-- end deck -->
+
+<!-- ── NAV ── -->
+<nav class="nav" aria-label="Slide navigation">
+  <button class="nav-btn" id="btn-prev" onclick="go(-1)" disabled>← Prev</button>
+  <div class="nav-dots" id="dots" role="tablist"></div>
+  <span class="nav-lbl" id="lbl">Cover</span>
+  <button class="nav-btn" id="btn-next" onclick="go(1)">Next →</button>
+</nav>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const dots   = document.getElementById('dots');
+const lbl    = document.getElementById('lbl');
+const prog   = document.getElementById('prog');
+let cur = 0;
+
+slides.forEach((s,i) => {
+  const d = document.createElement('button');
+  d.className = 'nav-dot'+(i===0?' active':'');
+  d.setAttribute('role','tab');
+  d.setAttribute('aria-label','Slide '+(i+1));
+  d.onclick = () => goTo(i);
+  dots.appendChild(d);
+});
+
+function goTo(n) {
+  slides[cur].classList.remove('active');
+  dots.children[cur].classList.remove('active');
+  cur = Math.max(0, Math.min(n, slides.length-1));
+  slides[cur].classList.add('active');
+  dots.children[cur].classList.add('active');
+  lbl.textContent = slides[cur].dataset.label || '';
+  document.getElementById('btn-prev').disabled = cur===0;
+  document.getElementById('btn-next').disabled = cur===slides.length-1;
+  prog.style.width = ((cur+1)/slides.length*100)+'%';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function go(dir){ goTo(cur+dir); }
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') go(1);
+  if(e.key==='ArrowLeft' ||e.key==='ArrowUp')   go(-1);
+});
+let tx=0;
+document.addEventListener('touchstart',e=>tx=e.changedTouches[0].clientX,{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx;
+  if(Math.abs(dx)>48) go(dx<0?1:-1);
+},{passive:true});
+goTo(0);
+</script>
+</body>
+</html>
